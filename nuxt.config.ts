@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
-import { buildRoutes } from './build/routes';
-import { rehypeExternalLinksBlank } from './build/rehype-external-links';
+import { buildRoutes } from './build/routes.ts';
+import { rehypeExternalLinksBlank } from './build/rehype-external-links.ts';
 
 // ---- 字体（自包含）----
 // 生产：`nuxi generate` 之后由 scripts/sync-fonts.mjs 生成 /fonts/harmonyos.css；
@@ -30,6 +30,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
 
   modules: ['@nuxt/ui', '@nuxt/content'],
+
+  // 启用 Nuxt 5 预览期行为（Vite Environment API、大小写路由、Nitro 自动导入关闭等）
+  future: { compatibilityVersion: 5 },
 
   // 组件按文件名注册（不带目录前缀），home/ 与 docs/ 下的组件也能直接写 <HomeSection>
   components: [{ path: '~/components', pathPrefix: false }],

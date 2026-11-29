@@ -12,8 +12,8 @@
     "build": "nuxi generate && node scripts/generate-sitemap.mjs && node scripts/sync-fonts.mjs && node scripts/verify-output.mjs",
     "preview": "wrangler dev",
     "deploy": "pnpm build && wrangler deploy",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "lint": "oxlint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate": "nuxi generate"
@@ -21,27 +21,23 @@
   "dependencies": {
     "@nuxt/ui": "^4.12.0",
     "nuxt": "4.7.0",
-    "vue": "^3.5.45",
-    "vue-router": "^4.6.3"
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@fontsource/cascadia-code": "^5.2.3",
     "@iconify-json/lucide": "^1.2.152",
     "@iconify-json/simple-icons": "^1.2.100",
     "@nuxt/content": "^3.16.2",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@tailwindcss/vite": "^4.3.5",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-vue": "^10.12.0",
     "globals": "^17.14.0",
     "gray-matter": "^4.0.3",
     "harmonyos-sans-sc-webfont-splitted": "^1.1.0",
+    "oxlint": "^1.95.0",
     "prettier": "^3.9.10",
     "tailwindcss": "^4.3.5",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.72.1",
-    "wrangler": "^4.158.0"
+    "typescript": "7.0.2",
+    "wrangler": "^4.160.0"
   }
 }

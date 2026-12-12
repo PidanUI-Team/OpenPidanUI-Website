@@ -35,13 +35,13 @@
 
 ## 项目概况
 
-| 项       | 值                                                                                                                                                                         |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 定位     | OpenPidanUI（PidanUI 配套组件）官网，纯静态站点（SSG），部署于 Cloudflare Workers Static Assets                                                                            |
-| 技术栈   | Nuxt `4.6.4` + Vue `3.5.45` + TypeScript（别名装 TS 6 API，见「代码风格与 CI」）+ Tailwind CSS `4.3.5` + Nuxt UI `4.12` + @nuxt/content `3.16.2`                           |
-| 包管理器 | pnpm（`packageManager: pnpm@12.11.2`），Node 版本由 `.node-version` 固定（22.x），CI 用 `pnpm install --frozen-lockfile`                                                   |
-| 发布流程 | 分支 / PR 触发 `.github/workflows/lint.yml`（`pnpm format:check` → `pnpm lint` → `pnpm build`）；部署由维护者执行 `pnpm deploy`（`wrangler deploy`），仓库里没有部署流水线 |
-| 许可证   | AGPL v3，禁止商业用途                                                                                                                                                      |
+| 项       | 值                                                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 定位     | OpenPidanUI（PidanUI 配套组件）官网，纯静态站点（SSG），部署于 Cloudflare Workers Static Assets                                                                                                               |
+| 技术栈   | Nuxt `4.7.0`（`future.compatibilityVersion: 5` 预览 Nuxt 5 行为）+ Vue `3.5.46` / Vue Router `5` + TypeScript `7.0`（正式版）+ Tailwind CSS `4.3.5` + Nuxt UI `4.12` + @nuxt/content `3.16.2`                 |
+| 包管理器 | pnpm（`packageManager: pnpm@12.11.2`），Node 版本由 `.node-version` 固定（22.x），CI 用 `pnpm install --frozen-lockfile`                                                                                      |
+| 发布流程 | 分支 / PR 触发两个独立流程：`.github/workflows/check.yml`（oxlint → `tsc` → `build`）与 `prettier.yml`（`format:check`），互不阻塞；部署由维护者执行 `pnpm deploy`（`wrangler deploy`），仓库里没有部署流水线 |
+| 许可证   | AGPL v3，禁止商业用途                                                                                                                                                                                         |
 
 ## 常用命令
 
@@ -52,10 +52,10 @@ pnpm generate                  # 只生成静态产物
 pnpm preview                   # wrangler dev：按 Cloudflare 的规则跑静态产物
 pnpm deploy                    # 构建 + wrangler deploy
 pnpm exec nuxt prepare         # 生成 .nuxt 类型（改 nuxt.config / app.config 后手动跑一次）
-pnpm lint                      # ESLint：找「可能出错的地方」+ 分号硬约束
-pnpm lint:fix                  # ESLint 自动修复（漏分号等）
+pnpm lint                      # oxlint：找「可能出错的地方」（配置 .oxlintrc.json）
+pnpm typecheck                 # tsc --noEmit -p tsconfig.check.json（只查 shared/ 与 build/ 的纯 TS）
 pnpm format                    # Prettier 全量重排
-pnpm format:check              # Prettier 检查（CI 用这个）
+pnpm format:check              # Prettier 检查（prettier.yml 用这个）
 ```
 
 - **构建必须零错误零警告**：`nitro.prerender.failOnError: true`，任何路由渲染失败都会让构建失败。
@@ -67,20 +67,20 @@ pnpm format:check              # Prettier 检查（CI 用这个）
 ## 代码风格与 CI
 
 - 排版由 **Prettier** 接管：`semi: true`、`singleQuote: true`、`printWidth: 100`、`tabWidth: 2`、`trailingComma: all`、`endOfLine: auto`（Windows 工作区是 CRLF、CI 检出 LF，写死 `lf` 会让本机 `format:check` 全红）。
-- **硬约束：语句结束必须写分号。** 两处一起兜：Prettier 的 `"semi": true` 负责排版时补上，ESLint 的 `@stylistic/semi: ['error', 'always']` 负责当场报红。手写或粘贴的 TS 少了分号，`pnpm lint` 直接失败——CI 的 lint 步骤不过，构建与部署都不会继续。**不要**把任何一方改成 `false` / `'never'`。
+- **硬约束：语句结束必须写分号。** 靠 Prettier 的 `"semi": true` 在排版时补上，`format:check` 把关（lint 已换成 oxlint，不再有 ESLint `@stylistic/semi` 那条硬规则）。**不要**把 `semi` 改成 `false`。
   - 原因是 **ASI（Automatic Semicolon Insertion，自动分号插入）不是「随便补」**：它只在换行处、且遇到语法错误时才插入分号，遇到能继续解析的写法会继续拼接。这类「看起来换行了、实际被当成同一句」的代码能通过语法检查，却完全改变了语义，属于灾难性解析错误：
     - 行首 `(` / `[` / 模板字符串会成为上一行的继续调用或索引：
       `const a = b` 换行 `[1, 2].forEach(...)` 被解析成 `b[1, 2].forEach(...)`；
       `const x = y` 换行 `(function () {})()` 被解析成 `y(function () {})()`。
     - `return` / `break` / `continue` 后紧接换行会被当成语句结束：`return` 换行 `value` 实际 `return undefined`。
     - `let a = 1` 换行 `-1` 之类会被当成二元运算，变量初始化值直接算错。
-  - 这些错误在源码里不报错、在压缩 / 转译 / 预渲染之后更难定位；统一写分号是唯一可靠的防线，所以把它升级成 lint 错误而不是可选的风格偏好。
-- 分工固定：**Prettier 管排版（缩进、引号、换行、分号），ESLint 只管可能出错的地方**（未定义变量、无效的 Vue 用法、可疑的 TS 写法）。职责重叠的规则由 `eslint-config-prettier` 关掉，所以不要把格式化规则加回 ESLint，否则两个工具会互相改来改去。
-- 配置文件：`.prettierrc.json` + `.prettierignore` + `eslint.config.mjs`（flat config）。`content/` 与 `public/` 不进 Prettier：文档正文的 MDC 组件与中文长句经不起换行重排，字体目录是构建期生成的。ESLint 的 `ignores` 与之一致，并额外忽略 `.wrangler/`。
-- 本仓库**没有安装 `@nuxt/eslint`**：它会连带引入一整套 `@stylistic` 排版规则，与 Prettier 冲突。ESLint 只提供 Nuxt 目录约定需要的少量规则（关闭 `vue/multi-word-component-names`、`vue/require-default-prop`，`no-undef` 在 `.vue` 里关掉以免与自动导入误报）。
+  - 这些错误在源码里不报错、在压缩 / 转译 / 预渲染之后更难定位；统一写分号是唯一可靠的防线，所以交给 Prettier（`semi: true`）+ `format:check` 强制，而不是当成可选的风格偏好。
+- 分工固定：**Prettier 管排版（缩进、引号、换行、分号），oxlint 只管可能出错的地方**（`correctness` 类错误、`no-unused-vars` 警告）；配置见 `.oxlintrc.json`，`ignorePatterns` 已排除 `node_modules` / `.nuxt` / `.output` / `.data` / `dist` / `public` / `content`。不要把格式化规则塞回 oxlint。
+- 配置文件：`.prettierrc.json` + `.prettierignore` + `.oxlintrc.json`。`content/` 与 `public/` 不进 Prettier：文档正文的 MDC 组件与中文长句经不起换行重排，字体目录是构建期生成的。
+- 本仓库**没有安装 `@nuxt/eslint`，也不再用 ESLint**：lint 已换成 oxlint（快，且不引入与 Prettier 冲突的 `@stylistic` 排版规则）。旧的 `eslint.config.mjs` / `eslint-config-prettier` / `@nuxt/eslint` 配置已删除。
 - `.prettierignore` 排除了 `content/`、`public/`、依赖与构建产物：文档正文的 MDC 组件与中文长句经不起换行重排，字体目录是构建期生成的。
-- CI：`.github/workflows/lint.yml`（`name: Lint & Format`，job `quality`）在 `push`（排除 `main`）、`pull_request`、`workflow_dispatch` 上依次跑 `pnpm format:check` → `pnpm lint` → `pnpm build`——**构建本身就是产物校验**，漏页会在这里被抓到。顺序是刻意的：先定位排版问题，再看 lint，最后才是构建。
-- **TypeScript 是别名安装的**：`"typescript": "npm:@typescript/typescript6@^6.0.2"`。项目构建走 `nuxi generate`、不跑 `tsc`，类型检查依赖编辑器的语言服务与 `nuxt prepare` 生成的 `.nuxt` 类型。
+- **CI 拆成两个独立流程，互不阻塞**：`.github/workflows/check.yml`（oxlint → `tsc` → `build`）与 `prettier.yml`（`format:check`）。旧的单一 `lint.yml`（`name: Lint & Format`，job `quality`）已删除；**构建本身就是产物校验**，漏页会在 `check.yml` 的 `build` 里被抓到。
+- **TypeScript 已是正式版 7.0**（`"typescript": "7.0.2"`），不再用 `npm:@typescript/typescript6` 别名。旧别名是因为类型化 lint 拒绝 TS 7；现在 lint 换成 oxlint、不再跑类型化 lint，直接用正式版。`tsconfig.check.json` 只覆盖 `shared/` 与 `build/` 的纯 TS（Vue SFC 与自动导入交给 `nuxi prepare` 生成的 `.nuxt` 类型），`pnpm typecheck` 走它。
 - 注释风格与现有文件一致：中文、`// ====` 分节横幅，只解释「为什么」，不复述代码。
 
 ## 目录结构
@@ -212,7 +212,7 @@ scripts/                       # sync-fonts.mjs（字体灌注）/ verify-output
 - 不要提交产物与临时文件（`.nuxt/`、`.output/`、`.data/`、`.wrangler/`、`build*.log`、`debug.log`）；不要为了本地调试临时改 `failOnError`、`nitro.preset` 这类配置后忘记还原。
 - 不要对已推送的公共分支 `rebase` / `force-push`；同步上游用 merge。
 - 视觉改动请附截图：浅色 + 深色、桌面 + ≤1024px 各一组。
-- **不要动**（属站点身份与发布链路，需先讨论）：`nuxt.config.ts` 的 `nitro` / `icon` / `colorMode`；`shared/site.ts` 的 `SITE` 常量；`public/images/` 下的品牌素材；`base.css` 的字体栈与 `tokens.css` 的品牌色板；`.github/workflows/lint.yml` 的检查顺序。
+- **不要动**（属站点身份与发布链路，需先讨论）：`nuxt.config.ts` 的 `nitro` / `icon` / `colorMode`；`shared/site.ts` 的 `SITE` 常量；`public/images/` 下的品牌素材；`base.css` 的字体栈与 `tokens.css` 的品牌色板；`.github/workflows/check.yml` 里 oxlint → `tsc` → `build` 的顺序以及它与 `prettier.yml` 互不阻塞的安排。
 
 ## 提交前自检清单
 

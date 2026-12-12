@@ -3,15 +3,18 @@
 # OpenPidanUI-Website
 
 ![Last Commit](https://img.shields.io/github/last-commit/PidanEggyTeam/OpenPidanUI-Website?label=Last%20Commit)
-[![Nuxt](https://img.shields.io/badge/Nuxt-4.6.4-00DC82?logo=Nuxt&logoColor=white)](https://nuxt.com/)
+[![Nuxt](https://img.shields.io/badge/Nuxt-4.7.1-00DC82?logo=Nuxt&logoColor=white)](https://nuxt.com/)
 [![Nuxt UI](https://img.shields.io/badge/Nuxt%20UI-4.12-00DC82?logo=Nuxt&logoColor=white)](https://ui.nuxt.com/)
-[![Vue](https://img.shields.io/badge/Vue-3.5.45-4FC08D?logo=Vue.js&logoColor=white)](https://cn.vuejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-3178C6?logo=TypeScript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vue](https://img.shields.io/badge/Vue-3.5.47-4FC08D?logo=Vue.js&logoColor=white)](https://cn.vuejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=TypeScript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 ![License](https://img.shields.io/badge/License-AGPL--3.0-orange)
 [![GitHub](https://img.shields.io/badge/GitHub-PidanUI--Team-blue?logo=github&logoColor=F5F5F5)](https://github.com/PidanUI-Team)
 
 [OpenPidanUI](https://github.com/PidanUI-Team/OpenPidanUI) 的官方网站，使用 Nuxt 4 + @nuxt/content + Nuxt UI 4 + TypeScript + Tailwind CSS 构建，通过 `nuxi generate` 静态生成（SSG）后部署到 Cloudflare Workers 静态资源。版式与设计语言与 PidanUI 官网保持一致，组件全部模块化、可审查，不替换任何系统文件。
+
+> [!WARNING]
+> **站点迁移公告**：因架构调整，本站将于 **2027 年 1 月 1 日**关闭，OpenPidanUI 官网将合并至[蛋仔资源站](https://eggyreshub.skystarlight.top/)（[项目仓库](https://github.com/PidanUI-Team/EggyResHub-Website)），全部组件资源可在新站找到。
 
 开发约定（目录结构、样式分层、内容与数据文件的维护方式）见 [AGENTS.md](AGENTS.md)。
 
@@ -29,10 +32,10 @@
 
 ## 技术栈
 
-- [Nuxt 4](https://nuxt.com/)（Nitro 预渲染 + SSG，`nitro.prerender.failOnError: true`）
+- [Nuxt 4.7](https://nuxt.com/)（Nitro 预渲染 + SSG，`future.compatibilityVersion: 5` 预览 Nuxt 5 行为，`nitro.prerender.failOnError: true`）
 - [@nuxt/content v3](https://content.nuxt.com/)（文档内容库，MDC + Shiki 双主题）
 - [Nuxt UI 4](https://ui.nuxt.com/)（组件层：`UHeader` / `UFooter` / `UPageHero` / `UPageSection` / `UPageCard` / `UPageHeader` / `UContentNavigation` / `UContentToc` / `USwitch` 等，主题色映射到站点品牌黄）
-- [TypeScript](https://www.typescriptlang.org/)（`typescript.strict: true`）
+- [Vue 3.5 / Vue Router 5](https://cn.vuejs.org/)、[TypeScript 7](https://www.typescriptlang.org/)（正式版，`typescript.strict: true`）
 - [Tailwind CSS v4](https://tailwindcss.com/)（`@theme` 设计令牌 + 工具类，**启用 Preflight**）
 - [@nuxt/icon](https://nuxt.com/modules/icon)（随 Nuxt UI 内置，Lucide + Simple Icons，构建期内联为 SVG）
 
@@ -48,14 +51,14 @@
 pnpm build       # nuxi generate + 注入字体 + 产物校验
 pnpm preview     # wrangler dev，按 Cloudflare 的规则跑静态产物
 pnpm deploy      # 构建 + wrangler deploy
-pnpm lint        # ESLint：可能出错的地方 + 分号硬约束
-pnpm format:check
+pnpm typecheck   # tsc --noEmit -p tsconfig.check.json（只查 shared/ 与 build/）
 ```
 
-`pnpm build` 里那两步不要省：
+`pnpm build` 里那三步不要省：
 
+- `generate-sitemap.mjs`：生成网站地图。
 - `scripts/sync-fonts.mjs`：把 HarmonyOS Sans SC 的分包字体复制进 `.output/public/fonts/`；
-- `scripts/verify-output.mjs`：逐条校验 `build/routes.ts` 的路由都有产物（`failOnError` 抓不到漏页）。
+- `scripts/verify-output.mjs`：逐条校验 `build/routes.ts` 的路由都有产物（`failOnError` 抓不到漏页），同时也校验网站地图生成和字体复制状态。
 
 > [!TIP]
 > 如果 `npm install` 安装较慢，可先执行 `npm config set registry https://registry.npmmirror.com` 切换至镜像源。

@@ -1,4 +1,4 @@
-import { parse as parseYaml } from 'yaml';
+import matter from 'gray-matter';
 
 export interface DocEntry {
   path: string;
@@ -47,7 +47,10 @@ const categoryNavConfig = (() => {
   const byPath = new Map<string, string>();
   for (const [file, raw] of Object.entries(sources)) {
     try {
-      const data = parseYaml(raw as string) as CategoryNavConfig;
+      // .navigation.yml 是纯 YAML（无 --- 分隔），补一层 frontmatter 交给
+      // gray-matter 解析：避免 yaml 包在 Nuxt 5 的 ESM 预渲染环境里
+      // 因内部 require("process") 报 "require is not defined"。
+      const data = matter(`---\n${raw as string}\n---\n`).data as CategoryNavConfig;
       if (!data?.title) continue;
       // 由 .navigation.yml 所在目录反推导航树里的目录路径：去掉数字前缀（与
       // @nuxt/content 的 URL 归一化一致，例如 1.quickstart → quickstart）。

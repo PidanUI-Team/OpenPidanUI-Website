@@ -51,6 +51,9 @@ onBeforeUnmount(() => {
 <template>
   <PageProgress :progress="progress" :active="progressActive" :done="progressDone" />
 
+  <!-- 迁移公告横幅：位于顶栏之上、在文档流内，关闭后记住选择 -->
+  <SiteBanner />
+
   <!-- 纵向三段式：顶栏 sticky、主区撑满剩余高度、底栏留在文档流末尾 -->
   <div class="flex min-h-dvh flex-col">
     <SiteHeader />
@@ -66,4 +69,7 @@ onBeforeUnmount(() => {
   </div>
 
   <BackToTop />
+
+  <!-- 访问时弹出一次的站点迁移公告 -->
+  <AnnouncementModal />
 </template>

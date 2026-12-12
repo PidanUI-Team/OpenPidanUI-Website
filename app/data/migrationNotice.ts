@@ -7,5 +7,6 @@ export const MIGRATION_NOTICE = {
   /** 关闭日期（展示用） */
   closeDate: '2027 年 1 月 1 日',
   /** 顶部横幅摘要 */
-  bannerText: '因项目架构调整，OpenPidanUI 官网将合并至蛋仔资源站，本站将于 2027 年 1 月 1 日关闭。',
+  bannerText:
+    '因项目架构调整，OpenPidanUI 官网将合并至蛋仔资源站，本站将于 2027 年 1 月 1 日关闭。',
 } as const;
